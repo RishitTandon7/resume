@@ -53,19 +53,14 @@
   }
 
 
-  /* ---------- recruiter actions ---------- */
+  /* ---------- tiny loader ---------- */
   .ffl-hint{display:none!important}
-  .acts{position:fixed;z-index:30;left:0;right:0;bottom:max(22px,env(safe-area-inset-bottom));display:flex;justify-content:center;gap:10px;
-    font-family:ui-sans-serif,system-ui,-apple-system,"Helvetica Neue",Arial,sans-serif;pointer-events:none;
-    opacity:0;transform:translateY(10px);transition:opacity .5s ease .9s,transform .5s ease .9s}
-  .acts.on{opacity:1;transform:none}
-  .acts a,.acts button{pointer-events:auto;font:inherit;font-size:13px;font-weight:600;letter-spacing:.01em;cursor:pointer;text-decoration:none;
-    display:inline-flex;align-items:center;gap:8px;padding:12px 20px;border-radius:999px;transition:transform .2s,background .2s,box-shadow .2s}
-  .acts .pri{background:#62c8d4;color:#04161b;border:0;box-shadow:0 10px 30px -10px rgba(98,200,212,.7)}
-  .acts .pri:hover{transform:translateY(-1px);background:#7bd6e0}
-  .acts .sec{background:rgba(98,200,212,.08);color:#dff3f6;border:1px solid rgba(98,200,212,.35)}
-  .acts .sec:hover{background:rgba(98,200,212,.18)}
-  @media (max-width:420px){.acts a,.acts button{padding:11px 16px;font-size:12.5px}}
+  .mini{position:fixed;z-index:30;left:0;right:0;bottom:max(26px,env(safe-area-inset-bottom));margin:0 auto;width:max-content;
+    display:flex;align-items:center;gap:9px;font:500 9.5px/1 ui-sans-serif,system-ui,-apple-system,"Helvetica Neue",Arial,sans-serif;
+    letter-spacing:.3em;text-transform:uppercase;color:rgba(223,243,246,.55);transition:opacity .5s ease}
+  .mini i{width:10px;height:10px;border-radius:50%;border:1.5px solid rgba(98,200,212,.25);border-top-color:#62c8d4;animation:spin .8s linear infinite}
+  .mini.done{opacity:0}
+  @keyframes spin{to{transform:rotate(360deg)}}
 
   /* ---------- reader ---------- */
   .reader{position:fixed;inset:0;z-index:50;background:rgba(5,10,12,.82);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
@@ -78,16 +73,12 @@
     border:1px solid rgba(98,200,212,.35);border-radius:999px;padding:9px 14px;cursor:pointer;text-decoration:none;white-space:nowrap;transition:background .2s}
   .rbar a:hover,.rbar button:hover{background:rgba(98,200,212,.22)}
   .rpages{flex:1;overflow:auto;padding:8px 12px 40px;display:flex;flex-direction:column;align-items:center;gap:16px;-webkit-overflow-scrolling:touch}
-  .rpages canvas{display:block;width:min(860px,100%);height:auto;background:#fff;border-radius:2px;box-shadow:0 30px 60px -20px rgba(0,0,0,.8);
-    transform:translateY(16px);opacity:0;transition:transform .6s cubic-bezier(.22,1,.36,1),opacity .6s}
-  .reader.on .rpages canvas{transform:none;opacity:1}
+  .rpages canvas{display:block;width:min(860px,100%);height:auto;background:#fff;border-radius:2px;box-shadow:0 30px 60px -20px rgba(0,0,0,.8);transform-origin:0 0}
   .rmsg{margin:auto;font-size:11px;letter-spacing:.24em;text-transform:uppercase;color:rgba(223,243,246,.55)}
 
   /* ---------- sheet faces (resume extensions) ---------- */
   .ffl-photo.doc{background:#fff}
   .ffl-photo.doc canvas{position:absolute;left:0;top:0;width:100%;height:auto;display:block}
-  .ffl-photo.doc .chip{position:absolute;right:6%;bottom:5%;padding:.55em .8em;border-radius:999px;background:rgba(9,26,32,.86);color:#dff3f6;
-    font-size:max(7px,calc(var(--ffl-c) * .62));letter-spacing:.22em;text-transform:uppercase;box-shadow:0 6px 16px -6px rgba(0,0,0,.6)}
   .ffl-photo.doc .skel{position:absolute;inset:9% 10%;display:flex;flex-direction:column;gap:5%}
   .ffl-photo.doc .skel i{display:block;height:2.4%;border-radius:2px;background:#dbe5e9}
   .ffl-photo.doc .skel i.h{background:#10242b;width:45%;height:3.4%}
@@ -109,7 +100,7 @@
 
 <div id="app"></div>
 <nav class="proj" id="proj" aria-label="Projects"></nav>
-<div class="acts" id="acts"><button class="pri" id="aView" type="button">View resume</button><a class="sec" id="aDl" href="#" download>Download PDF ↓</a></div>
+<div class="mini" id="mini"><i></i>Loading resume</div>
 
 <div class="reader" id="reader" role="dialog" aria-modal="true" aria-label="Resume">
   <div class="rbar">
@@ -412,6 +403,7 @@ function buildFolder(root, cfg){
     hint.querySelector("span").textContent = v ? closeLabel : openLabel;
     sheetEls.forEach(s => s.setAttribute("aria-hidden", !v));
     kick();
+    if (cfg.onOpenChange) cfg.onOpenChange(v);
   }
 
   const mq = matchMedia("(prefers-reduced-motion: reduce)");
@@ -432,7 +424,7 @@ function buildFolder(root, cfg){
   hint.addEventListener("click", () => setOpen());
   document.addEventListener("keydown", e => { if (e.key === "Escape" && st.open && !document.querySelector(".reader.on")) setOpen(false); });
 
-  return {setOpen};
+  return {setOpen, isOpen: () => st.open};
 }
 
 /* =========================================================
@@ -469,19 +461,36 @@ async function renderPage(doc, num, cssWidth){
   const reader = document.getElementById("reader"), rPages = document.getElementById("rPages");
   document.getElementById("rTitle").textContent = R.fileName;
   const rDl = document.getElementById("rDl"); rDl.href = R.file; rDl.setAttribute("download", R.fileName);
-  let readerBuilt = false;
-  async function openReader(){
-    reader.classList.add("on"); document.getElementById("rClose").focus();
-    if (readerBuilt) return;
-    try {
+  const wait = ms => new Promise(r => setTimeout(r, ms));
+  let pagesP = null;
+  function buildPages(){
+    if (!pagesP) pagesP = (async () => {
       const doc = await getPdf(R.file);
-      rPages.innerHTML = "";
-      const w = Math.min(860, rPages.clientWidth - 24);
-      for (let i = 1; i <= doc.numPages; i++) rPages.appendChild(await renderPage(doc, i, w));
-      readerBuilt = true;
-    } catch (e) {
+      const w = Math.min(860, innerWidth - 24);
+      const out = [];
+      for (let i = 1; i <= doc.numPages; i++) out.push(await renderPage(doc, i, w));
+      rPages.innerHTML = ""; out.forEach(c => rPages.appendChild(c));
+    })().catch(() => {
       rPages.innerHTML = `<div class="rmsg">Couldn't load the PDF here — <a href="${R.file}" style="color:#62c8d4">open it directly</a></div>`;
+    });
+    return pagesP;
+  }
+  // the resume card grows into the full-size page
+  async function openReader(){
+    await buildPages();
+    if (reader.classList.contains("on")) return;
+    rPages.scrollTop = 0;
+    reader.classList.add("on");
+    const first = rPages.querySelector("canvas"), thumb = document.querySelector("#thumb canvas");
+    if (first && thumb && !matchMedia("(prefers-reduced-motion: reduce)").matches){
+      const a = thumb.getBoundingClientRect(), b = first.getBoundingClientRect();
+      first.animate([
+        {transform:`translate(${a.left - b.left}px,${a.top - b.top}px) scale(${a.width / b.width})`, boxShadow:"0 0 0 rgba(0,0,0,0)"},
+        {transform:"none"}
+      ], {duration:750, easing:"cubic-bezier(.22,1,.36,1)"});
+      [...rPages.querySelectorAll("canvas")].slice(1).forEach(c => c.animate([{opacity:0},{opacity:1}], {duration:500, delay:350, fill:"backwards"}));
     }
+    document.getElementById("rClose").focus({preventScroll:true});
   }
   const closeReader = () => reader.classList.remove("on");
   document.getElementById("rClose").addEventListener("click", closeReader);
@@ -491,7 +500,7 @@ async function renderPage(doc, num, cssWidth){
   const det = R.company ? R.role + " · " + R.company : R.role;
   const sheets = [
     { title: "Resume",
-      html: `<div class="ffl-in"><div class="ffl-photo doc" id="thumb"><div class="skel"><i class="h"></i><i></i><i></i><i style="width:80%"></i><i class="h"></i><i></i><i style="width:70%"></i><i></i></div><span class="chip">Tap to view</span></div>
+      html: `<div class="ffl-in"><div class="ffl-photo doc" id="thumb"><div class="skel"><i class="h"></i><i></i><i></i><i style="width:80%"></i><i class="h"></i><i></i><i style="width:70%"></i><i></i></div></div>
              <div class="ffl-cap"><span class="ffl-name">Resume</span><span class="ffl-code">Doc ${R.no}</span><span class="ffl-det">${esc(det)}</span></div></div>`,
       onClick: openReader }
   ];
@@ -508,9 +517,6 @@ async function renderPage(doc, num, cssWidth){
     setBar(); addEventListener("resize", setBar);
   } catch (e) {}
 
-  const aDl = document.getElementById("aDl"); aDl.href = R.file; aDl.setAttribute("download", R.fileName);
-  document.getElementById("aView").addEventListener("click", openReader);
-  requestAnimationFrame(() => document.getElementById("acts").classList.add("on"));
 
   const folder = buildFolder(document.getElementById("app"), {
     title: "File " + R.no,
@@ -518,21 +524,34 @@ async function renderPage(doc, num, cssWidth){
     line: forLine + (R.updated ? " · " + R.updated : ""),
     footer: "Handle with care",
     wordmark: "Tandon",
-    sheets
+    sheets,
+    onOpenChange: v => { if (v) expandSoon(); }
   });
+  // PDF: render thumbnail + full pages in the background
+  const ready = (async () => {
+    try {
+      const doc = await getPdf(R.file);
+      const thumb = document.getElementById("thumb");
+      const c = await renderPage(doc, 1, Math.max(thumb.clientWidth, 200));
+      thumb.querySelector(".skel")?.remove();
+      thumb.prepend(c);
+    } catch (e) { /* keep skeleton if the PDF isn't uploaded yet */ }
+    await buildPages();
+    document.getElementById("mini").classList.add("done");
+  })();
+
+  // ~1s after the folder opens (first time only), the resume goes full size
+  let expanded = false;
+  function expandSoon(){
+    if (expanded) return; expanded = true;
+    Promise.all([ready, wait(1100)]).then(() => { if (folder.isOpen()) openReader(); });
+  }
+
   // starts closed; if the visitor hasn't opened it within 2s, open it for them
   let touched = false;
   const app = document.getElementById("app");
   ["pointerdown","keydown"].forEach(ev => app.addEventListener(ev, () => { touched = true; }, {capture:true}));
   setTimeout(() => { if (!touched) folder.setOpen(true); }, 2000);
-
-  try {
-    const doc = await getPdf(R.file);
-    const thumb = document.getElementById("thumb");
-    const c = await renderPage(doc, 1, Math.max(thumb.clientWidth, 200));
-    thumb.querySelector(".skel").remove();
-    thumb.prepend(c);
-  } catch (e) { /* keep skeleton if the PDF isn't uploaded yet */ }
 })();
 })();
 </script>
