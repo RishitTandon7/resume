@@ -102,6 +102,7 @@
     padding:11px 16px;border-radius:999px;background:rgba(98,200,212,.08);border:1px solid rgba(98,200,212,.3);
     backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);transition:background .2s,color .2s}
   .bbar button:hover{background:rgba(98,200,212,.2);color:#fff}
+  .bbar #bSnd{padding:9px 13px;font-size:13px;letter-spacing:0}
   .bbar button i{width:5px;height:5px;border-radius:50%;background:#62c8d4;box-shadow:0 0 10px #62c8d4}
   .toast{position:fixed;z-index:60;left:50%;bottom:80px;transform:translate(-50%,10px);padding:10px 16px;border-radius:999px;background:#62c8d4;color:#04161b;
     font:600 12px/1 ui-sans-serif,system-ui,-apple-system,"Helvetica Neue",Arial,sans-serif;opacity:0;transition:opacity .3s,transform .3s;pointer-events:none}
@@ -135,7 +136,7 @@
 <div id="app"></div>
 <nav class="proj" id="proj" aria-label="Projects"></nav>
 <div class="mini" id="mini"><i></i>Loading resume</div>
-<div class="bbar" id="bbar"><button id="bToggle" type="button"><i></i><span>Open file</span></button><button id="bShare" type="button">Share</button></div>
+<div class="bbar" id="bbar"><button id="bToggle" type="button"><i></i><span>Open file</span></button><button id="bShare" type="button">Share</button><button id="bSnd" type="button" aria-label="Sound on" title="Sound">🔊</button></div>
 <div class="toast" id="toast">Link copied</div>
 
 <div class="reader" id="reader" role="dialog" aria-modal="true" aria-label="Resume">
@@ -615,7 +616,7 @@ async function renderPage(doc, num, cssWidth){
     if (reader.classList.contains("on")) return;
     zoom = 1; applyZoom();
     rPages.scrollTop = 0; rPages.scrollLeft = 0;
-    reader.classList.add("on");
+    reader.classList.add("on"); sfx.expand();
     const first = pageEls[0], thumb = document.querySelector("#thumb canvas");
     if (first && thumb && !matchMedia("(prefers-reduced-motion: reduce)").matches){
       const a = thumb.getBoundingClientRect(), b = first.getBoundingClientRect();
@@ -636,6 +637,64 @@ async function renderPage(doc, num, cssWidth){
   document.getElementById("rClose").addEventListener("click", closeReader);
   reader.addEventListener("click", e => { if (e.target === reader || e.target === rPages) closeReader(); });
   document.addEventListener("keydown", e => { if (e.key === "Escape") closeReader(); });
+
+
+  /* ---- sound effects (synthesized, no files) ---- */
+  let actx = null, muted = false;
+  try { muted = localStorage.getItem("rt-muted") === "1"; } catch (e) {}
+  const bSnd = document.getElementById("bSnd");
+  const paintSnd = () => { bSnd.textContent = muted ? "🔇" : "🔊"; bSnd.setAttribute("aria-label", muted ? "Sound off" : "Sound on"); };
+  paintSnd();
+  bSnd.addEventListener("click", () => { muted = !muted; paintSnd(); try { localStorage.setItem("rt-muted", muted ? "1" : "0"); } catch (e) {} if (!muted) sfx.tick(); });
+  function audio(){
+    if (!actx){ const C = window.AudioContext || window.webkitAudioContext; if (!C) return null; actx = new C(); }
+    if (actx.state === "suspended") actx.resume();
+    return actx;
+  }
+  // unlock audio on the first interaction (browsers block sound before that)
+  ["pointerdown","keydown","touchstart"].forEach(ev => addEventListener(ev, () => audio(), {once:true, passive:true}));
+  function noise(ctx, dur){
+    const b = ctx.createBuffer(1, Math.ceil(ctx.sampleRate * dur), ctx.sampleRate), d = b.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    const src = ctx.createBufferSource(); src.buffer = b; return src;
+  }
+  function env(ctx, t, peak, attack, decay){
+    const g = ctx.createGain(); g.gain.setValueAtTime(0, t);
+    g.gain.linearRampToValueAtTime(peak, t + attack); g.gain.exponentialRampToValueAtTime(.0001, t + attack + decay);
+    g.connect(ctx.destination); return g;
+  }
+  function click(ctx, t, vol, hz){                     // metal clip snap
+    const n = noise(ctx, .03), hp = ctx.createBiquadFilter(); hp.type = "highpass"; hp.frequency.value = 2500;
+    n.connect(hp).connect(env(ctx, t, vol, .001, .035)); n.start(t);
+    const o = ctx.createOscillator(); o.type = "triangle"; o.frequency.setValueAtTime(hz, t); o.frequency.exponentialRampToValueAtTime(hz * .55, t + .05);
+    o.connect(env(ctx, t, vol * .5, .001, .06)); o.start(t); o.stop(t + .08);
+  }
+  function swish(ctx, t, dur, f0, f1, vol){            // plastic cover / paper moving through air
+    const n = noise(ctx, dur), bp = ctx.createBiquadFilter(); bp.type = "bandpass"; bp.Q.value = .9;
+    bp.frequency.setValueAtTime(f0, t); bp.frequency.exponentialRampToValueAtTime(f1, t + dur);
+    const g = ctx.createGain(); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + dur * .35); g.gain.linearRampToValueAtTime(0, t + dur);
+    n.connect(bp).connect(g).connect(ctx.destination); n.start(t); n.stop(t + dur);
+  }
+  function thud(ctx, t, vol){                           // cover landing
+    const o = ctx.createOscillator(); o.type = "sine"; o.frequency.setValueAtTime(150, t); o.frequency.exponentialRampToValueAtTime(60, t + .14);
+    o.connect(env(ctx, t, vol, .004, .16)); o.start(t); o.stop(t + .2);
+    const n = noise(ctx, .05), lp = ctx.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = 900;
+    n.connect(lp).connect(env(ctx, t, vol * .4, .002, .05)); n.start(t);
+  }
+  const ready_ = () => { const c = audio(); return !muted && c && c.state === "running" ? c : null; };
+  const sfx = {
+    open(){ const c = ready_(); if (!c) return; const t = c.currentTime + .01;
+      click(c, t, .35, 2200);                    // binder clip pops off
+      swish(c, t + .14, .42, 500, 2400, .22);    // cover swings open
+      thud(c, t + .5, .22);                      // cover lands
+      swish(c, t + .62, .5, 1800, 4500, .1);     // resume slides out
+    },
+    close(){ const c = ready_(); if (!c) return; const t = c.currentTime + .01;
+      swish(c, t, .38, 2200, 600, .16); thud(c, t + .36, .2); click(c, t + .55, .3, 1900);
+    },
+    expand(){ const c = ready_(); if (!c) return; swish(c, c.currentTime + .01, .45, 1200, 5000, .12); },
+    tick(){ const c = ready_(); if (!c) return; click(c, c.currentTime + .01, .2, 2600); }
+  };
 
   // share
   const toast = document.getElementById("toast");
@@ -679,7 +738,7 @@ async function renderPage(doc, num, cssWidth){
     footer: "Handle with care",
     wordmark: "Rishit",
     sheets,
-    onOpenChange: v => { document.querySelector('#bToggle span').textContent = v ? 'Close file' : 'Open file'; if (v) expandSoon(); }
+    onOpenChange: v => { document.querySelector('#bToggle span').textContent = v ? 'Close file' : 'Open file'; v ? sfx.open() : sfx.close(); if (v) expandSoon(); }
   });
   // PDF: render thumbnail + full pages in the background
   const ready = (async () => {
