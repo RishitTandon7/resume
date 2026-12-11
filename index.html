@@ -462,7 +462,7 @@ async function renderPage(doc, num, cssWidth){
   document.getElementById("rTitle").textContent = R.fileName;
   const rDl = document.getElementById("rDl"); rDl.href = R.file; rDl.setAttribute("download", R.fileName);
   const wait = ms => new Promise(r => setTimeout(r, ms));
-  let pagesP = null;
+  let pagesP = null, pdfOk = false;
   function buildPages(){
     if (!pagesP) pagesP = (async () => {
       const doc = await getPdf(R.file);
@@ -470,6 +470,7 @@ async function renderPage(doc, num, cssWidth){
       const out = [];
       for (let i = 1; i <= doc.numPages; i++) out.push(await renderPage(doc, i, w));
       rPages.innerHTML = ""; out.forEach(c => rPages.appendChild(c));
+      pdfOk = true;
     })().catch(() => {
       rPages.innerHTML = `<div class="rmsg">Couldn't load the PDF here — <a href="${R.file}" style="color:#62c8d4">open it directly</a></div>`;
     });
@@ -544,7 +545,7 @@ async function renderPage(doc, num, cssWidth){
   let expanded = false;
   function expandSoon(){
     if (expanded) return; expanded = true;
-    Promise.all([ready, wait(1100)]).then(() => { if (folder.isOpen()) openReader(); });
+    Promise.all([ready, wait(1100)]).then(() => { if (folder.isOpen() && pdfOk) openReader(); });
   }
 
   // starts closed; if the visitor hasn't opened it within 2s, open it for them
