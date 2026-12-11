@@ -53,6 +53,17 @@
   }
 
 
+
+  .proj a.hot{position:relative;border-radius:8px;margin:0 -8px;padding-left:8px;padding-right:8px;overflow:hidden;
+    background:linear-gradient(90deg,rgba(98,200,212,.16),rgba(98,200,212,.05));border-top-color:transparent}
+  .proj a.hot b{color:#7fe3ee}
+  .proj a.hot::after{content:"";position:absolute;inset:0;pointer-events:none;
+    background:linear-gradient(105deg,transparent 30%,rgba(214,250,255,.35) 50%,transparent 70%);
+    transform:translateX(-120%);animation:flash 3.2s ease-in-out infinite 1s}
+  @keyframes flash{0%,60%{transform:translateX(-120%)}100%{transform:translateX(120%)}}
+  @media (max-width:699px), (max-height:520px){.proj a.hot{margin:0;border-color:rgba(98,200,212,.6)!important}}
+  @media (prefers-reduced-motion:reduce){.proj a.hot::after{animation:none}}
+
   /* ---------- tiny loader ---------- */
   .ffl-hint{display:none!important}
   .mini{position:fixed;z-index:30;left:0;right:0;bottom:max(26px,env(safe-area-inset-bottom));margin:0 auto;width:max-content;
@@ -512,7 +523,7 @@ async function renderPage(doc, num, cssWidth){
     const P = await (await fetch("/projects.json", {cache:"no-store"})).json();
     const nav = document.getElementById("proj");
     nav.innerHTML = `<h4>Projects<em>${String(P.length).padStart(2,"0")}</em></h4>` +
-      P.map(p => `<a href="${esc(p.url)}" target="_blank" rel="noopener"><b>${esc(p.name)}</b><span>${esc(p.note || "")}</span><i>↗</i></a>`).join("");
+      P.map(p => `<a${p.highlight ? ' class="hot"' : ""} href="${esc(p.url)}" target="_blank" rel="noopener"><b>${esc(p.name)}</b><span>${esc(p.note || "")}</span><i>↗</i></a>`).join("");
     requestAnimationFrame(() => nav.classList.add("on"));
     const setBar = () => document.documentElement.style.setProperty("--bar", nav.offsetHeight + "px");
     setBar(); addEventListener("resize", setBar);
@@ -520,11 +531,11 @@ async function renderPage(doc, num, cssWidth){
 
 
   const folder = buildFolder(document.getElementById("app"), {
-    title: "File " + R.no,
-    subtitle: "Resume — " + R.role,
+    title: R.company ? R.company + " Resume" : "General Resume",
+    subtitle: R.company ? R.role : "Rishit Tandon",
     line: forLine + (R.updated ? " · " + R.updated : ""),
     footer: "Handle with care",
-    wordmark: "Tandon",
+    wordmark: "Rishit",
     sheets,
     onOpenChange: v => { if (v) expandSoon(); }
   });
