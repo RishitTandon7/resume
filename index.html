@@ -83,8 +83,29 @@
   .rbar a,.rbar button{font:inherit;letter-spacing:inherit;text-transform:inherit;color:#dff3f6;background:rgba(98,200,212,.1);
     border:1px solid rgba(98,200,212,.35);border-radius:999px;padding:9px 14px;cursor:pointer;text-decoration:none;white-space:nowrap;transition:background .2s}
   .rbar a:hover,.rbar button:hover{background:rgba(98,200,212,.22)}
-  .rpages{flex:1;overflow:auto;padding:8px 12px 40px;display:flex;flex-direction:column;align-items:center;gap:16px;-webkit-overflow-scrolling:touch}
-  .rpages canvas{display:block;width:min(860px,100%);height:auto;background:#fff;border-radius:2px;box-shadow:0 30px 60px -20px rgba(0,0,0,.8);transform-origin:0 0}
+  .rbar .zm{display:flex;align-items:center;gap:4px}
+  .rbar .zm button{padding:8px 11px;min-width:34px}
+  .rbar .zm span{min-width:46px;text-align:center;letter-spacing:.12em;color:rgba(223,243,246,.75)}
+  .rpages{flex:1;overflow:auto;padding:8px 12px 40px;-webkit-overflow-scrolling:touch;touch-action:pan-x pan-y;overscroll-behavior:contain}
+  .pg{position:relative;margin:0 auto 16px;background:#fff;border-radius:2px;box-shadow:0 30px 60px -20px rgba(0,0,0,.8);transform-origin:0 0}
+  .pg canvas{display:block;width:100%;height:auto;border-radius:2px}
+  .pg .lk{position:absolute;display:block;border-radius:2px;cursor:pointer;transition:background .15s}
+  .pg .lk:hover{background:rgba(98,200,212,.22);box-shadow:0 0 0 1px rgba(98,200,212,.6)}
+  @media (max-width:520px){.rbar{gap:6px;padding:12px 10px}.rbar .t{display:none}.rbar a,.rbar button{padding:8px 10px}}
+
+  /* ---------- bottom bar ---------- */
+  .bbar{position:fixed;z-index:30;left:0;right:0;bottom:max(20px,env(safe-area-inset-bottom));margin:0 auto;width:max-content;display:flex;gap:8px;
+    font:500 10px/1 ui-sans-serif,system-ui,-apple-system,"Helvetica Neue",Arial,sans-serif;letter-spacing:.26em;text-transform:uppercase;
+    opacity:0;transform:translateY(8px);pointer-events:none;transition:opacity .5s ease,transform .5s ease}
+  .bbar.on{opacity:1;transform:none;pointer-events:auto}
+  .bbar button{font:inherit;letter-spacing:inherit;text-transform:inherit;cursor:pointer;color:#dff3f6;display:flex;align-items:center;gap:9px;
+    padding:11px 16px;border-radius:999px;background:rgba(98,200,212,.08);border:1px solid rgba(98,200,212,.3);
+    backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);transition:background .2s,color .2s}
+  .bbar button:hover{background:rgba(98,200,212,.2);color:#fff}
+  .bbar button i{width:5px;height:5px;border-radius:50%;background:#62c8d4;box-shadow:0 0 10px #62c8d4}
+  .toast{position:fixed;z-index:60;left:50%;bottom:80px;transform:translate(-50%,10px);padding:10px 16px;border-radius:999px;background:#62c8d4;color:#04161b;
+    font:600 12px/1 ui-sans-serif,system-ui,-apple-system,"Helvetica Neue",Arial,sans-serif;opacity:0;transition:opacity .3s,transform .3s;pointer-events:none}
+  .toast.on{opacity:1;transform:translate(-50%,0)}
   .rmsg{margin:auto;font-size:11px;letter-spacing:.24em;text-transform:uppercase;color:rgba(223,243,246,.55)}
 
   /* ---------- sheet faces (resume extensions) ---------- */
@@ -112,10 +133,14 @@
 <div id="app"></div>
 <nav class="proj" id="proj" aria-label="Projects"></nav>
 <div class="mini" id="mini"><i></i>Loading resume</div>
+<div class="bbar" id="bbar"><button id="bToggle" type="button"><i></i><span>Open file</span></button><button id="bShare" type="button">Share</button></div>
+<div class="toast" id="toast">Link copied</div>
 
 <div class="reader" id="reader" role="dialog" aria-modal="true" aria-label="Resume">
   <div class="rbar">
     <span class="t" id="rTitle">Resume</span>
+    <div class="zm"><button id="zOut" type="button" aria-label="Zoom out">−</button><span id="zVal">100%</span><button id="zIn" type="button" aria-label="Zoom in">+</button></div>
+    <button id="rShare" type="button">Share</button>
     <a id="rDl" href="#" download>Download</a>
     <button id="rClose" type="button">Close</button>
   </div>
@@ -473,41 +498,156 @@ async function renderPage(doc, num, cssWidth){
   document.getElementById("rTitle").textContent = R.fileName;
   const rDl = document.getElementById("rDl"); rDl.href = R.file; rDl.setAttribute("download", R.fileName);
   const wait = ms => new Promise(r => setTimeout(r, ms));
-  let pagesP = null, pdfOk = false;
+  const fitW = () => Math.min(860, innerWidth - 24);
+  let pagesP = null, pdfOk = false, zoom = 1, pageEls = [], pdfRef = null, renderedAt = 0;
+
+  async function drawPage(doc, num, pxWidth){
+    const page = await doc.getPage(num);
+    const base = page.getViewport({scale: 1});
+    const vp = page.getViewport({scale: pxWidth / base.width});
+    const c = document.createElement("canvas");
+    c.width = Math.round(vp.width); c.height = Math.round(vp.height);
+    await page.render({canvasContext: c.getContext("2d"), viewport: vp}).promise;
+    return {c, page};
+  }
+  async function linkLayer(page){
+    const [x0, y0, x1, y1] = page.view, W = x1 - x0, H = y1 - y0;
+    const anns = await page.getAnnotations();
+    return anns.filter(a => a.subtype === "Link" && (a.url || a.unsafeUrl)).map(a => {
+      const [ax1, ay1, ax2, ay2] = pdfjsLib.Util.normalizeRect(a.rect);
+      const el = document.createElement("a");
+      el.className = "lk"; el.href = a.url || a.unsafeUrl; el.target = "_blank"; el.rel = "noopener";
+      el.title = el.href.replace(/^mailto:/, "");
+      el.style.cssText = `left:${(ax1-x0)/W*100}%;top:${(y1-ay2)/H*100}%;width:${(ax2-ax1)/W*100}%;height:${(ay2-ay1)/H*100}%`;
+      return el;
+    });
+  }
+  const dpr = () => Math.min(window.devicePixelRatio || 1, 3);
   function buildPages(){
     if (!pagesP) pagesP = (async () => {
-      const doc = await getPdf(R.file);
-      const w = Math.min(860, innerWidth - 24);
-      const out = [];
-      for (let i = 1; i <= doc.numPages; i++) out.push(await renderPage(doc, i, w));
-      rPages.innerHTML = ""; out.forEach(c => rPages.appendChild(c));
+      const doc = pdfRef = await getPdf(R.file);
+      const px = Math.round(fitW() * dpr() * 1.6); renderedAt = 1.6;
+      const els = [];
+      for (let i = 1; i <= doc.numPages; i++){
+        const {c, page} = await drawPage(doc, i, px);
+        const wrap = document.createElement("div"); wrap.className = "pg";
+        wrap.appendChild(c); (await linkLayer(page)).forEach(l => wrap.appendChild(l));
+        els.push(wrap);
+      }
+      rPages.innerHTML = ""; els.forEach(e => rPages.appendChild(e)); pageEls = els;
+      applyZoom();
       pdfOk = true;
     })().catch(() => {
       rPages.innerHTML = `<div class="rmsg">Couldn't load the PDF here — <a href="${R.file}" style="color:#62c8d4">open it directly</a></div>`;
     });
     return pagesP;
   }
+
+  /* ---- zoom (only the resume, never the page) ---- */
+  const zVal = document.getElementById("zVal");
+  let sharpenT = 0;
+  function applyZoom(){
+    const w = fitW() * zoom;
+    pageEls.forEach(p => p.style.width = w + "px");
+    zVal.textContent = Math.round(zoom * 100) + "%";
+    clearTimeout(sharpenT);
+    if (zoom > renderedAt) sharpenT = setTimeout(sharpen, 220);
+  }
+  async function sharpen(){            // re-render crisper when zoomed past current resolution
+    if (!pdfRef) return;
+    const target = Math.min(zoom * 1.25, 4), px = Math.min(Math.round(fitW() * dpr() * target), 4800);
+    renderedAt = target;
+    for (let i = 0; i < pageEls.length; i++){
+      const {c} = await drawPage(pdfRef, i + 1, px);
+      pageEls[i].replaceChild(c, pageEls[i].querySelector("canvas"));
+    }
+  }
+  function setZoom(z, cx, cy){
+    z = Math.max(.5, Math.min(4, z));
+    if (Math.abs(z - zoom) < .001) return;
+    const r = rPages.getBoundingClientRect();
+    cx = cx == null ? r.width / 2 : cx - r.left; cy = cy == null ? r.height / 2 : cy - r.top;
+    const k = z / zoom, sx = rPages.scrollLeft + cx, sy = rPages.scrollTop + cy;
+    zoom = z; applyZoom();
+    rPages.scrollLeft = sx * k - cx; rPages.scrollTop = sy * k - cy;
+  }
+  document.getElementById("zIn").addEventListener("click", () => setZoom(zoom * 1.25));
+  document.getElementById("zOut").addEventListener("click", () => setZoom(zoom / 1.25));
+  zVal.addEventListener("click", () => setZoom(1));
+  // trackpad pinch / ctrl+wheel
+  reader.addEventListener("wheel", e => {
+    if (!e.ctrlKey && !e.metaKey) return;
+    e.preventDefault(); const d = Math.max(-30, Math.min(30, e.deltaY)); setZoom(zoom * Math.exp(-d * .01), e.clientX, e.clientY);
+  }, {passive:false});
+  // ctrl/cmd + / - / 0 while the resume is open
+  document.addEventListener("keydown", e => {
+    if (!reader.classList.contains("on") || !(e.ctrlKey || e.metaKey)) return;
+    if (e.key === "=" || e.key === "+"){ e.preventDefault(); setZoom(zoom * 1.25); }
+    else if (e.key === "-"){ e.preventDefault(); setZoom(zoom / 1.25); }
+    else if (e.key === "0"){ e.preventDefault(); setZoom(1); }
+  });
+  // touch pinch + double-tap
+  let pinch = null, lastTap = 0;
+  const dist = t => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY);
+  rPages.addEventListener("touchstart", e => {
+    if (e.touches.length === 2){ pinch = {d: dist(e.touches), z: zoom}; e.preventDefault(); }
+    else if (e.touches.length === 1){
+      const now = Date.now(), t = e.touches[0];
+      if (now - lastTap < 300 && !e.target.closest("a")){ e.preventDefault(); setZoom(zoom > 1.2 ? 1 : 2, t.clientX, t.clientY); lastTap = 0; }
+      else lastTap = now;
+    }
+  }, {passive:false});
+  rPages.addEventListener("touchmove", e => {
+    if (pinch && e.touches.length === 2){
+      e.preventDefault();
+      const mx = (e.touches[0].clientX + e.touches[1].clientX) / 2, my = (e.touches[0].clientY + e.touches[1].clientY) / 2;
+      setZoom(pinch.z * dist(e.touches) / pinch.d, mx, my);
+    }
+  }, {passive:false});
+  rPages.addEventListener("touchend", e => { if (e.touches.length < 2) pinch = null; });
+  addEventListener("resize", () => { if (pageEls.length) applyZoom(); });
+
   // the resume card grows into the full-size page
   async function openReader(){
     await buildPages();
     if (reader.classList.contains("on")) return;
-    rPages.scrollTop = 0;
+    zoom = 1; applyZoom();
+    rPages.scrollTop = 0; rPages.scrollLeft = 0;
     reader.classList.add("on");
-    const first = rPages.querySelector("canvas"), thumb = document.querySelector("#thumb canvas");
+    const first = pageEls[0], thumb = document.querySelector("#thumb canvas");
     if (first && thumb && !matchMedia("(prefers-reduced-motion: reduce)").matches){
       const a = thumb.getBoundingClientRect(), b = first.getBoundingClientRect();
       first.animate([
         {transform:`translate(${a.left - b.left}px,${a.top - b.top}px) scale(${a.width / b.width})`, boxShadow:"0 0 0 rgba(0,0,0,0)"},
         {transform:"none"}
       ], {duration:750, easing:"cubic-bezier(.22,1,.36,1)"});
-      [...rPages.querySelectorAll("canvas")].slice(1).forEach(c => c.animate([{opacity:0},{opacity:1}], {duration:500, delay:350, fill:"backwards"}));
+      pageEls.slice(1).forEach(c => c.animate([{opacity:0},{opacity:1}], {duration:500, delay:350, fill:"backwards"}));
     }
     document.getElementById("rClose").focus({preventScroll:true});
   }
-  const closeReader = () => reader.classList.remove("on");
+  // closing the resume also closes the folder
+  function closeReader(){
+    if (!reader.classList.contains("on")) return;
+    reader.classList.remove("on");
+    setTimeout(() => folder.setOpen(false), 250);
+  }
   document.getElementById("rClose").addEventListener("click", closeReader);
   reader.addEventListener("click", e => { if (e.target === reader || e.target === rPages) closeReader(); });
   document.addEventListener("keydown", e => { if (e.key === "Escape") closeReader(); });
+
+  // share
+  const toast = document.getElementById("toast");
+  async function share(){
+    const url = location.origin + location.pathname;
+    const data = {title: document.title, text: "Rishit Tandon — Resume", url};
+    if (navigator.share){ try { await navigator.share(data); return; } catch (e) { if (e.name === "AbortError") return; } }
+    try { await navigator.clipboard.writeText(url); } catch (e) {
+      const t = document.createElement("textarea"); t.value = url; document.body.appendChild(t); t.select(); document.execCommand("copy"); t.remove();
+    }
+    toast.classList.add("on"); setTimeout(() => toast.classList.remove("on"), 1600);
+  }
+  document.getElementById("rShare").addEventListener("click", share);
+  document.getElementById("bShare").addEventListener("click", share);
 
   const det = R.company ? R.role + " · " + R.company : R.role;
   const sheets = [
@@ -537,7 +677,7 @@ async function renderPage(doc, num, cssWidth){
     footer: "Handle with care",
     wordmark: "Rishit",
     sheets,
-    onOpenChange: v => { if (v) expandSoon(); }
+    onOpenChange: v => { document.querySelector('#bToggle span').textContent = v ? 'Close file' : 'Open file'; if (v) expandSoon(); }
   });
   // PDF: render thumbnail + full pages in the background
   const ready = (async () => {
@@ -550,7 +690,9 @@ async function renderPage(doc, num, cssWidth){
     } catch (e) { /* keep skeleton if the PDF isn't uploaded yet */ }
     await buildPages();
     document.getElementById("mini").classList.add("done");
+    setTimeout(() => document.getElementById("bbar").classList.add("on"), 400);
   })();
+  document.getElementById("bToggle").addEventListener("click", () => { touched = true; folder.setOpen(!folder.isOpen()); });
 
   // ~1s after the folder opens (first time only), the resume goes full size
   let expanded = false;
