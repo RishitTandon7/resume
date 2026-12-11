@@ -3,7 +3,7 @@
 Hosted resumes for Rishit Tandon.
 
 - `files/` holds every PDF, named `Rishit-Tandon--Resume-<Role>--<Company>.pdf`
-- `files/Rishit-Tandon--Resume.pdf` is the general resume, served at `resume.rishit.site`
+- `files/Rishit-Tandon--Resume.pdf` is the general resume, served at `resume.rishit.site/pdf` (root `/` is the folder landing page)
 - Each tailored resume gets a rewrite in `vercel.json`: `/<company>` → `/files/<file>.pdf`
 - `links.md` lists every live link
 

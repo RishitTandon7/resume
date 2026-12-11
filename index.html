@@ -1,0 +1,515 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Rishit Tandon — Resume</title>
+<meta name="description" content="Resume of Rishit Tandon, B.Tech CSE (SRM IST, 2027). Software and AI/ML engineer.">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#05080a">
+<meta property="og:title" content="Rishit Tandon — Resume">
+<meta property="og:description" content="Open the file.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#05080a;
+    --teal:#7fd3d6;
+    --teal-deep:#0e3a40;
+    --ink:#e8f6f6;
+    --muted:#7d9ea1;
+    --paper:#f4f1ea;
+    --paper-ink:#1b2224;
+    --fw:min(300px, 64vw);
+    --fh:calc(var(--fw) * 1.36);
+    --ease:cubic-bezier(.22,1,.36,1);
+    --spring:cubic-bezier(.34,1.56,.64,1);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{
+    background:var(--bg);
+    color:var(--ink);
+    font-family:"JetBrains Mono",ui-monospace,monospace;
+    overflow:hidden;
+    -webkit-font-smoothing:antialiased;
+  }
+  a{color:inherit;text-decoration:none}
+
+  /* ---------- ambient ---------- */
+  .ambient{position:fixed;inset:0;pointer-events:none;z-index:0}
+  .ambient::before{
+    content:"";position:absolute;left:50%;top:48%;width:120vmax;height:120vmax;
+    transform:translate(-50%,-50%);
+    background:radial-gradient(closest-side, rgba(70,170,175,.16), rgba(20,60,66,.06) 45%, transparent 70%);
+    animation:breathe 7s ease-in-out infinite;
+  }
+  .ambient::after{
+    content:"";position:absolute;inset:0;opacity:.06;mix-blend-mode:overlay;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+  @keyframes breathe{50%{transform:translate(-50%,-50%) scale(1.08);opacity:.8}}
+
+  /* ---------- loader ---------- */
+  .loader{
+    position:fixed;inset:0;z-index:50;display:grid;place-items:center;background:var(--bg);
+    transition:opacity .7s var(--ease), visibility .7s;
+  }
+  .loader.done{opacity:0;visibility:hidden}
+  .ld{display:flex;flex-direction:column;align-items:center;gap:26px}
+  .slot{
+    position:relative;width:150px;height:110px;
+  }
+  .slot .tray{
+    position:absolute;left:0;right:0;bottom:0;height:34px;border-radius:8px;
+    background:linear-gradient(180deg,#123036,#0a1a1e);
+    border:1px solid rgba(127,211,214,.25);
+    box-shadow:0 12px 30px rgba(0,0,0,.6), inset 0 1px 0 rgba(255,255,255,.08);
+    z-index:2;
+  }
+  .slot .tray::after{
+    content:"";position:absolute;left:14px;right:14px;top:9px;height:3px;border-radius:3px;background:#020506;
+  }
+  .slot .led{position:absolute;right:12px;bottom:10px;width:5px;height:5px;border-radius:50%;background:var(--teal);box-shadow:0 0 10px var(--teal);animation:blink .8s steps(2) infinite;z-index:3}
+  @keyframes blink{50%{opacity:.2}}
+  .slot .sheet{
+    position:absolute;left:24px;right:24px;bottom:22px;height:90px;border-radius:3px;
+    background:var(--paper);transform-origin:bottom;
+    transform:translateY(70px);
+    animation:print 1.6s var(--ease) infinite;
+    padding:10px 9px;display:flex;flex-direction:column;gap:5px;overflow:hidden;
+  }
+  .slot .sheet i{display:block;height:3px;border-radius:2px;background:#c9c4b8}
+  .slot .sheet i:nth-child(1){width:60%;height:5px;background:#2a3436}
+  .slot .sheet i:nth-child(2){width:90%}
+  .slot .sheet i:nth-child(3){width:75%}
+  .slot .sheet i:nth-child(4){width:85%}
+  .slot .sheet i:nth-child(5){width:50%}
+  .slot .sheet i:nth-child(6){width:80%}
+  @keyframes print{
+    0%{transform:translateY(70px)}
+    55%{transform:translateY(0)}
+    75%{transform:translateY(-6px);opacity:1}
+    100%{transform:translateY(-40px);opacity:0}
+  }
+  .ld-label{font-size:11px;letter-spacing:.32em;color:var(--muted);text-transform:uppercase}
+  .ld-count{font-size:11px;letter-spacing:.2em;color:var(--teal);font-weight:500}
+  .ld-bar{width:180px;height:1px;background:rgba(127,211,214,.15);position:relative;overflow:hidden}
+  .ld-bar span{position:absolute;inset:0;width:0;background:var(--teal);box-shadow:0 0 12px var(--teal);transition:width .2s linear}
+
+  /* ---------- header / footer ---------- */
+  header,footer{
+    position:fixed;left:0;right:0;z-index:5;display:flex;justify-content:space-between;align-items:center;
+    padding:22px clamp(18px,4vw,40px);font-size:10.5px;letter-spacing:.24em;text-transform:uppercase;color:var(--muted);
+    opacity:0;transform:translateY(-8px);transition:opacity .8s var(--ease) .5s, transform .8s var(--ease) .5s;
+  }
+  header{top:0}
+  footer{bottom:0;transform:translateY(8px)}
+  body.ready header, body.ready footer{opacity:1;transform:none}
+  header b{color:var(--ink);font-weight:500}
+  header a:hover, footer a:hover{color:var(--teal)}
+  .dot{display:inline-block;width:6px;height:6px;border-radius:50%;background:#3fe08a;box-shadow:0 0 10px #3fe08a;margin-right:8px;vertical-align:1px}
+
+  /* ---------- stage ---------- */
+  .stage{
+    position:relative;z-index:2;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:34px;
+    perspective:1400px;
+  }
+  .wrap{
+    width:var(--fw);height:var(--fh);position:relative;transform-style:preserve-3d;
+    opacity:0;transform:translateY(-60px) rotateX(25deg) scale(.92);filter:blur(10px);
+    transition:opacity 1s var(--ease), transform 1.2s var(--spring), filter 1s var(--ease);
+  }
+  body.ready .wrap{opacity:1;transform:none;filter:none}
+
+  .folder{
+    position:absolute;inset:0;transform-style:preserve-3d;cursor:pointer;
+    transform:rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg));
+    transition:transform .5s var(--ease);
+    outline:none;
+  }
+  .folder:focus-visible .cover{box-shadow:0 0 0 2px var(--teal),0 40px 80px rgba(0,0,0,.6)}
+  .shadow{
+    position:absolute;left:8%;right:8%;bottom:-34px;height:40px;border-radius:50%;
+    background:radial-gradient(closest-side, rgba(0,0,0,.75), transparent);filter:blur(6px);
+    transform:translateZ(-40px);transition:opacity .6s;
+  }
+
+  /* back panel */
+  .back{
+    position:absolute;inset:0;border-radius:6px 10px 10px 6px;
+    background:linear-gradient(160deg, rgba(110,190,195,.38), rgba(30,90,98,.32));
+    border:1px solid rgba(180,235,238,.25);
+    transform:translateZ(-6px);
+    box-shadow:0 30px 60px rgba(0,0,0,.55);
+  }
+  /* peeking pages */
+  .peek{
+    position:absolute;left:5%;right:-3%;top:2%;bottom:1.5%;border-radius:2px;background:#e9e6de;
+    transform:translateZ(-3px);
+    box-shadow:inset -2px 0 0 #d2cec4;
+  }
+  .peek.p2{left:7%;right:-1.6%;top:1%;bottom:2.5%;background:#f6f4ef;transform:translateZ(-2px)}
+
+  /* sheets that fan out */
+  .sheet{
+    position:absolute;left:9%;top:5%;width:82%;height:90%;
+    background:var(--paper);color:var(--paper-ink);border-radius:3px;
+    padding:clamp(14px,4.5%,20px);
+    display:flex;flex-direction:column;
+    transform:translate3d(0,0,-1px) rotate(0deg);
+    transition:transform .9s var(--spring), box-shadow .4s, opacity .4s;
+    box-shadow:0 2px 6px rgba(0,0,0,.25);
+    pointer-events:none;
+    font-size:10px;letter-spacing:.06em;
+    backface-visibility:hidden;
+  }
+  .sheet::after{ /* paper texture */
+    content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;
+    background:linear-gradient(115deg, rgba(255,255,255,.5), transparent 40%, rgba(0,0,0,.04));
+  }
+  .open .sheet{
+    pointer-events:auto;
+    transform:translate3d(var(--x),var(--y),calc(30px + var(--z,0px))) rotate(var(--r)) scale(var(--s,1));
+    transition-delay:calc(.35s + var(--i) * .08s);
+    box-shadow:0 30px 50px rgba(0,0,0,.45), 0 2px 6px rgba(0,0,0,.2);
+  }
+  .open .sheet:hover{
+    transform:translate3d(var(--x),calc(var(--y) - 14px),calc(60px + var(--z,0px))) rotate(calc(var(--r) * .4)) scale(calc(var(--s,1) * 1.04));
+    transition-delay:0s;transition-duration:.45s;
+    box-shadow:0 40px 70px rgba(0,0,0,.55), 0 0 0 1px rgba(127,211,214,.6);
+  }
+  .sheet .tag{display:flex;justify-content:space-between;font-size:8.5px;letter-spacing:.22em;color:#7a8486;text-transform:uppercase}
+  .sheet h3{font-family:"Instrument Serif",serif;font-weight:400;font-size:clamp(22px,7.5vw,30px);letter-spacing:0;line-height:1;margin:14px 0 6px}
+  .sheet h3 em{font-style:italic;color:#2c7a80}
+  .sheet .sub{font-size:8.5px;letter-spacing:.18em;color:#6b7577;text-transform:uppercase}
+  .sheet .lines{display:flex;flex-direction:column;gap:6px;margin-top:16px}
+  .sheet .lines i{display:block;height:3px;border-radius:2px;background:#dcd7cb}
+  .sheet .lines i.h{height:5px;width:38%;background:#2a3436;margin-top:6px}
+  .sheet .cta{
+    margin-top:auto;display:flex;justify-content:space-between;align-items:center;
+    padding-top:12px;border-top:1px dashed #cfc9bc;font-size:9px;letter-spacing:.22em;text-transform:uppercase;font-weight:700;
+  }
+  .sheet .cta span:last-child{transition:transform .3s var(--ease)}
+  .sheet:hover .cta span:last-child{transform:translateX(4px)}
+  .sheet .big{font-family:"Instrument Serif",serif;font-size:clamp(40px,14vw,64px);line-height:.9;margin-top:auto;color:#2c7a80}
+  .sheet .rows{display:flex;flex-direction:column;gap:10px;margin-top:18px;font-size:9.5px;letter-spacing:.08em}
+  .sheet .rows a{display:flex;justify-content:space-between;gap:8px;padding-bottom:8px;border-bottom:1px solid #e1dcd0;word-break:break-all}
+  .sheet .rows a:hover{color:#2c7a80}
+  .sheet .rows a small{color:#8a9395;letter-spacing:.2em;font-size:8px;white-space:nowrap}
+  .stamp{
+    position:absolute;right:14px;top:44px;padding:4px 7px;border:1.5px solid #c0392b;color:#c0392b;border-radius:3px;
+    font-size:8px;letter-spacing:.22em;font-weight:700;transform:rotate(-12deg);opacity:.75;
+  }
+
+  /* front cover */
+  .cover{
+    position:absolute;inset:0;border-radius:6px 10px 10px 6px;transform-origin:left center;
+    transform:translateZ(2px) rotateY(0deg);
+    transition:transform 1.1s var(--ease), opacity .6s;
+    background:
+      linear-gradient(160deg, rgba(150,220,224,.55) 0%, rgba(60,140,148,.55) 45%, rgba(18,70,78,.72) 100%);
+    backdrop-filter:blur(14px) saturate(1.3);
+    -webkit-backdrop-filter:blur(14px) saturate(1.3);
+    border:1px solid rgba(200,245,247,.35);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.35), inset 0 -40px 60px rgba(0,30,35,.35), 0 40px 80px rgba(0,0,0,.6);
+    overflow:hidden;
+    padding:15% 12% 9% 16%;
+    display:flex;flex-direction:column;
+    transform-style:preserve-3d;
+  }
+  .cover::before{ /* spine */
+    content:"";position:absolute;left:0;top:0;bottom:0;width:7%;
+    background:linear-gradient(90deg, rgba(255,255,255,.28), rgba(255,255,255,.06) 60%, rgba(0,0,0,.12));
+    border-right:1px solid rgba(255,255,255,.18);
+  }
+  .cover::after{ /* frosted fog */
+    content:"";position:absolute;inset:0;pointer-events:none;
+    background:radial-gradient(120% 80% at 50% 45%, rgba(10,40,46,.55), transparent 70%);
+  }
+  .sheen{
+    position:absolute;inset:-40%;pointer-events:none;z-index:3;mix-blend-mode:screen;
+    background:radial-gradient(circle at var(--mx,30%) var(--my,20%), rgba(255,255,255,.38), rgba(255,255,255,.08) 18%, transparent 36%);
+    transition:background-position .2s;
+  }
+  .streak{
+    position:absolute;inset:0;z-index:3;pointer-events:none;overflow:hidden;
+  }
+  .streak::before{
+    content:"";position:absolute;top:-50%;left:-60%;width:40%;height:200%;
+    background:linear-gradient(90deg, transparent, rgba(255,255,255,.22), transparent);
+    transform:rotate(18deg);animation:streak 5.5s ease-in-out infinite 1.6s;
+  }
+  @keyframes streak{0%,70%{left:-60%}100%{left:140%}}
+  .cv{position:relative;z-index:2;display:flex;flex-direction:column;height:100%}
+  .cv .file{font-size:clamp(13px,4.2vw,16px);letter-spacing:.32em;font-weight:500;color:#f2fbfb}
+  .cv .name{font-family:"Instrument Serif",serif;font-size:clamp(26px,8.6vw,36px);line-height:.95;margin-top:16%;color:#fff;letter-spacing:.01em}
+  .cv .name em{font-style:italic;color:#bff0f2}
+  .cv .meta{margin-top:10px;font-size:clamp(7.5px,2.3vw,9px);letter-spacing:.26em;line-height:1.9;color:rgba(232,250,250,.82);text-transform:uppercase}
+  .cv .foot{margin-top:auto;display:flex;justify-content:space-between;align-items:flex-end;font-size:clamp(7px,2.1vw,8.5px);letter-spacing:.3em;color:rgba(232,250,250,.75);text-transform:uppercase}
+  .cv .sig{font-family:"Instrument Serif",serif;font-style:italic;font-size:clamp(14px,4.4vw,18px);letter-spacing:0;text-transform:none;color:#fff}
+
+  /* paperclip + binder */
+  .clip{
+    position:absolute;left:6%;top:-5.5%;width:9%;z-index:6;transform:translateZ(6px);
+    filter:drop-shadow(0 3px 3px rgba(0,0,0,.45));
+    transition:transform .8s var(--ease), opacity .5s;
+  }
+  .binder{
+    position:absolute;right:-6.5%;top:42%;width:17%;z-index:7;transform:translateZ(8px);
+    filter:drop-shadow(0 6px 6px rgba(0,0,0,.5));
+    transition:transform .7s var(--ease), opacity .5s .2s;
+  }
+  .open .binder{transform:translate3d(140%,-40%,30px) rotate(35deg);opacity:0}
+  .open .clip{transform:translate3d(-30%,-140%,20px) rotate(-30deg);opacity:0}
+  .open .cover{transform:translateZ(-20px) rotateY(-150deg);opacity:0;transition:transform 1.1s var(--ease), opacity .5s .45s;pointer-events:none}
+  .open .peek{opacity:.0;transition:opacity .5s .3s}
+  .open .back{opacity:.18;transition:opacity .6s .3s}
+  .open .shadow{opacity:.3}
+
+  /* open button */
+  .open-btn{
+    background:none;border:0;color:var(--muted);font:inherit;font-size:11px;letter-spacing:.36em;text-transform:uppercase;cursor:pointer;
+    display:flex;align-items:center;gap:12px;padding:10px 14px;border-radius:30px;
+    opacity:0;transition:opacity .8s var(--ease) .8s, color .3s;
+    position:relative;z-index:10;
+  }
+  body.ready .open-btn{opacity:1}
+  .open-btn:hover{color:var(--ink)}
+  .open-btn .pulse{width:6px;height:6px;border-radius:50%;background:var(--teal);box-shadow:0 0 0 0 rgba(127,211,214,.6);animation:pulse 1.8s infinite}
+  @keyframes pulse{70%{box-shadow:0 0 0 10px rgba(127,211,214,0)}100%{box-shadow:0 0 0 0 rgba(127,211,214,0)}}
+
+  .hint{position:fixed;bottom:56px;left:0;right:0;text-align:center;font-size:9.5px;letter-spacing:.3em;color:#456467;text-transform:uppercase;z-index:3;opacity:0;transition:opacity .6s}
+  body.is-open .hint{opacity:1;transition-delay:1.2s}
+
+  @media (max-width:760px){
+    .stage{gap:22px}
+    header .crumb{display:none}
+  }
+  body.is-open .wrap{transform:translateY(calc(var(--shift,0px) * -.5));transition:transform .9s var(--ease)}
+  .open-btn{transition:opacity .8s var(--ease) .8s, color .3s, transform .9s var(--ease)}
+  body.is-open .open-btn{transform:translateY(calc(var(--shift,0px) * .5))}
+  @media (prefers-reduced-motion:reduce){
+    *,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important;transition-delay:0s!important}
+  }
+</style>
+</head>
+<body>
+
+<div class="ambient"></div>
+
+<!-- loader -->
+<div class="loader" id="loader" aria-hidden="true">
+  <div class="ld">
+    <div class="slot">
+      <div class="sheet"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+      <div class="tray"></div>
+      <div class="led"></div>
+    </div>
+    <div class="ld-label">Retrieving file 01</div>
+    <div class="ld-bar"><span id="bar"></span></div>
+    <div class="ld-count" id="count">000%</div>
+  </div>
+</div>
+
+<header>
+  <span><span class="dot"></span><b>Rishit Tandon</b><span class="crumb">&nbsp;&nbsp;/&nbsp;&nbsp;Resume</span></span>
+  <a href="https://rishit.site">rishit.site ↗</a>
+</header>
+
+<main class="stage">
+  <div class="wrap" id="wrap">
+    <div class="folder" id="folder" tabindex="0" role="button" aria-label="Open resume folder" aria-expanded="false">
+      <div class="shadow"></div>
+      <div class="back"></div>
+      <div class="peek"></div>
+      <div class="peek p2"></div>
+
+      <!-- sheets -->
+      <a class="sheet" href="/pdf" target="_blank" rel="noopener" style="--i:0">
+        <div class="tag"><span>Doc 01</span><span>2027</span></div>
+        <h3>Resume<br><em>general</em></h3>
+        <div class="sub">SDE · AI/ML Engineer</div>
+        <div class="stamp">Approved</div>
+        <div class="lines">
+          <i class="h"></i><i style="width:92%"></i><i style="width:80%"></i><i style="width:86%"></i>
+          <i class="h"></i><i style="width:74%"></i><i style="width:90%"></i>
+        </div>
+        <div class="cta"><span>View PDF</span><span>→</span></div>
+      </a>
+
+      <a class="sheet" href="/files/Rishit-Tandon--Resume.pdf" download style="--i:1">
+        <div class="tag"><span>Doc 02</span><span>.pdf</span></div>
+        <h3>Take a<br><em>copy</em></h3>
+        <div class="sub">One page · ATS-friendly</div>
+        <div class="big">↓</div>
+        <div class="cta"><span>Download</span><span>→</span></div>
+      </a>
+
+      <a class="sheet" href="https://portfolio.rishit.site" target="_blank" rel="noopener" style="--i:2">
+        <div class="tag"><span>Doc 03</span><span>live</span></div>
+        <h3>The<br><em>work</em></h3>
+        <div class="sub">100+ repos · 12+ hackathon wins</div>
+        <div class="big">✦</div>
+        <div class="cta"><span>Portfolio</span><span>→</span></div>
+      </a>
+
+      <div class="sheet" style="--i:3">
+        <div class="tag"><span>Doc 04</span><span>contact</span></div>
+        <h3>Say<br><em>hello</em></h3>
+        <div class="rows">
+          <a href="mailto:rishit.tandon.7@gmail.com"><span>rishit.tandon.7@gmail.com</span><small>MAIL</small></a>
+          <a href="https://linkedin.com/in/RishitTandon" target="_blank" rel="noopener"><span>in/RishitTandon</span><small>LI</small></a>
+          <a href="https://github.com/RishitTandon7" target="_blank" rel="noopener"><span>RishitTandon7</span><small>GH</small></a>
+        </div>
+        <div class="cta"><span>Chennai, IN</span><span>●</span></div>
+      </div>
+
+      <!-- cover -->
+      <div class="cover">
+        <div class="sheen"></div>
+        <div class="streak"></div>
+        <div class="cv">
+          <div class="file">FILE 01</div>
+          <div class="name">Rishit<br><em>Tandon</em></div>
+          <div class="meta">Resume — B.Tech CSE<br>SRM IST · Class of 2027</div>
+          <div class="foot"><span>Handle with care</span><span class="sig">R.T.</span></div>
+        </div>
+      </div>
+
+      <!-- paperclip -->
+      <svg class="clip" viewBox="0 0 30 90" fill="none" aria-hidden="true">
+        <path d="M9 22 V70 a6 6 0 0 0 12 0 V14 a9 9 0 0 0 -18 0 V64" stroke="url(#cg)" stroke-width="3" stroke-linecap="round"/>
+        <defs><linearGradient id="cg" x1="0" x2="1"><stop offset="0" stop-color="#9aa6a8"/><stop offset=".5" stop-color="#f4f8f8"/><stop offset="1" stop-color="#7d898b"/></linearGradient></defs>
+      </svg>
+
+      <!-- binder clip -->
+      <svg class="binder" viewBox="0 0 60 70" fill="none" aria-hidden="true">
+        <path d="M30 18 C 46 10, 56 6, 56 20 C 56 30, 46 30, 30 26" stroke="#cfd6d8" stroke-width="2.4" stroke-linecap="round"/>
+        <path d="M30 44 C 46 52, 56 56, 56 44 C 56 34, 46 34, 30 38" stroke="#cfd6d8" stroke-width="2.4" stroke-linecap="round"/>
+        <path d="M6 12 L32 18 V52 L6 58 Z" fill="#0c0f10" stroke="#2a3133"/>
+        <path d="M8 16 L30 20" stroke="rgba(255,255,255,.18)"/>
+      </svg>
+    </div>
+  </div>
+
+  <button class="open-btn" id="openBtn"><span class="pulse"></span><span id="btnText">Open file</span></button>
+</main>
+
+<div class="hint">Esc to close</div>
+
+<footer>
+  <span>© 2026 Rishit Tandon</span>
+  <a href="/pdf" target="_blank" rel="noopener">Direct PDF ↗</a>
+</footer>
+
+<script>
+(() => {
+  const body = document.body;
+  const folder = document.getElementById('folder');
+  const btn = document.getElementById('openBtn');
+  const btnText = document.getElementById('btnText');
+  const sheets = [...folder.querySelectorAll('.sheet')];
+  const coarse = matchMedia('(pointer:coarse)').matches;
+
+  /* ---------- loader ---------- */
+  const bar = document.getElementById('bar'), count = document.getElementById('count');
+  let p = 0, loaded = false;
+  const minTime = 1500, t0 = performance.now();
+  Promise.all([
+    document.fonts ? document.fonts.ready : Promise.resolve(),
+    new Promise(r => document.readyState === 'complete' ? r() : addEventListener('load', r))
+  ]).then(() => loaded = true);
+  setTimeout(() => loaded = true, 4000); // never hang
+  (function tick(){
+    const elapsed = performance.now() - t0;
+    const target = loaded ? 100 : Math.min(90, elapsed / minTime * 90);
+    p += (target - p) * 0.12 + (loaded ? 0.8 : 0);
+    if (p > 100) p = 100;
+    bar.style.width = p + '%';
+    count.textContent = String(Math.floor(p)).padStart(3,'0') + '%';
+    if (p >= 100 && elapsed >= minTime) {
+      document.getElementById('loader').classList.add('done');
+      body.classList.add('ready');
+      return;
+    }
+    requestAnimationFrame(tick);
+  })();
+
+  /* ---------- tilt + sheen ---------- */
+  let rx = 0, ry = 0, trx = 0, try_ = 0;
+  const cover = folder.querySelector('.cover');
+  addEventListener('pointermove', e => {
+    if (coarse) return;
+    const r = folder.getBoundingClientRect();
+    const cx = r.left + r.width/2, cy = r.top + r.height/2;
+    const dx = (e.clientX - cx) / innerWidth, dy = (e.clientY - cy) / innerHeight;
+    const k = body.classList.contains('is-open') ? 0.25 : 1;
+    try_ = dx * 32 * k; trx = -dy * 24 * k;
+    cover.style.setProperty('--mx', (50 + dx * 140) + '%');
+    cover.style.setProperty('--my', (50 + dy * 140) + '%');
+  });
+  addEventListener('pointerleave', () => { trx = 0; try_ = 0; });
+  // gentle idle float on touch devices
+  let idle = 0;
+  (function loop(){
+    if (coarse) { idle += 0.012; try_ = Math.sin(idle) * 6; trx = Math.cos(idle * .8) * 4; }
+    rx += (trx - rx) * 0.08; ry += (try_ - ry) * 0.08;
+    folder.style.setProperty('--rx', rx.toFixed(2) + 'deg');
+    folder.style.setProperty('--ry', ry.toFixed(2) + 'deg');
+    requestAnimationFrame(loop);
+  })();
+
+  /* ---------- fan layout ---------- */
+  function layout(){
+    const fw = folder.offsetWidth, fh = folder.offsetHeight;
+    const w = innerWidth;
+    let pos, shift = 0;
+    if (w > 900) {
+      const gap = Math.min(fw * 0.82 + 26, (w - 80) / 4);
+      pos = [-1.5,-.5,.5,1.5].map((k,i) => ({
+        x: k * gap, y: -fh*0.06 + Math.abs(k) * 18, r: k * 4.5, s: 1
+      }));
+    } else {
+      // 2x2 grid on small screens
+      const s = Math.min(.62, (w - 40) / 2 / (fw * 0.82));
+      const cw = fw * 0.82 * s, ch = fh * 0.9 * s;
+      pos = [[-1,-1],[1,-1],[-1,1],[1,1]].map(([a,b]) => ({
+        x: a * (cw/2 + 8), y: b * (ch/2 + 8) + fh*0.04, r: a * 2, s
+      }));
+      shift = Math.max(0, ch + 16 + fh*0.04 - fh/2 + 6);
+    }
+    sheets.forEach((el,i) => {
+      el.style.setProperty('--x', pos[i].x + 'px');
+      el.style.setProperty('--y', pos[i].y + 'px');
+      el.style.setProperty('--r', pos[i].r + 'deg');
+      el.style.setProperty('--s', pos[i].s);
+      el.style.setProperty('--z', (i % 2) * 2 + 'px');
+    });
+    document.documentElement.style.setProperty('--shift', shift + 'px');
+  }
+  layout(); addEventListener('resize', layout);
+
+  /* ---------- open / close ---------- */
+  function setOpen(v){
+    folder.classList.toggle('open', v);
+    body.classList.toggle('is-open', v);
+    folder.setAttribute('aria-expanded', v);
+    btnText.textContent = v ? 'Close file' : 'Open file';
+    sheets.forEach(s => s.tabIndex = v ? 0 : -1);
+  }
+  sheets.forEach(s => s.tabIndex = -1);
+  folder.addEventListener('click', e => {
+    if (e.target.closest('.sheet')) return;      // links inside sheets work normally
+    setOpen(!folder.classList.contains('open'));
+  });
+  folder.addEventListener('keydown', e => {
+    if ((e.key === 'Enter' || e.key === ' ') && e.target === folder) { e.preventDefault(); setOpen(!folder.classList.contains('open')); }
+  });
+  btn.addEventListener('click', () => setOpen(!folder.classList.contains('open')));
+  addEventListener('keydown', e => { if (e.key === 'Escape') setOpen(false); });
+})();
+</script>
+</body>
+</html>
