@@ -19,42 +19,6 @@
   body{overflow:hidden}
   *{box-sizing:border-box}
 
-  /* ---------- loader ---------- */
-  .loader{position:fixed;inset:0;z-index:100;display:grid;place-items:center;background:#090a08;
-    font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace;transition:opacity .7s cubic-bezier(.22,1,.36,1),visibility .7s}
-  .loader.done{opacity:0;visibility:hidden}
-  .ld{display:flex;flex-direction:column;align-items:center;gap:24px}
-  .slot{position:relative;width:150px;height:110px}
-  .slot .tray{position:absolute;left:0;right:0;bottom:0;height:34px;border-radius:8px;z-index:2;
-    background:linear-gradient(180deg,#123036,#0a1a1e);border:1px solid rgba(98,200,212,.28);
-    box-shadow:0 12px 30px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.08)}
-  .slot .tray::after{content:"";position:absolute;left:14px;right:14px;top:9px;height:3px;border-radius:3px;background:#020506}
-  .slot .led{position:absolute;right:12px;bottom:10px;width:5px;height:5px;border-radius:50%;background:#62c8d4;box-shadow:0 0 10px #62c8d4;animation:blink .8s steps(2) infinite;z-index:3}
-  @keyframes blink{50%{opacity:.2}}
-  .slot .pg{position:absolute;left:24px;right:24px;bottom:22px;height:90px;border-radius:2px;background:#f3f7f9;
-    padding:10px 9px;display:flex;flex-direction:column;gap:5px;overflow:hidden;animation:print 1.6s cubic-bezier(.22,1,.36,1) infinite}
-  .slot .pg i{display:block;height:3px;border-radius:2px;background:#c4d2d8}
-  .slot .pg i:nth-child(1){width:60%;height:5px;background:#10242b}
-  .slot .pg i:nth-child(2){width:90%}.slot .pg i:nth-child(3){width:75%}.slot .pg i:nth-child(4){width:85%}.slot .pg i:nth-child(5){width:50%}
-  @keyframes print{0%{transform:translateY(70px)}55%{transform:translateY(0)}75%{transform:translateY(-6px);opacity:1}100%{transform:translateY(-40px);opacity:0}}
-  .ld-label{font-size:10px;letter-spacing:.32em;color:rgba(223,243,246,.55);text-transform:uppercase}
-  .ld-bar{width:180px;height:1px;background:rgba(98,200,212,.15);position:relative;overflow:hidden}
-  .ld-bar span{position:absolute;inset:0;width:0;background:#62c8d4;box-shadow:0 0 12px #62c8d4}
-  .ld-count{font-size:10px;letter-spacing:.2em;color:#62c8d4}
-
-  /* ---------- chrome ---------- */
-  .top{position:fixed;z-index:20;top:0;left:0;right:0;display:flex;justify-content:space-between;align-items:center;
-    padding:18px clamp(16px,3.5vw,36px);font:10px/1 ui-sans-serif,system-ui,-apple-system,"Helvetica Neue",Arial,sans-serif;
-    letter-spacing:.3em;text-transform:uppercase;color:rgba(223,243,246,.5);pointer-events:none;
-    opacity:0;transition:opacity .9s .6s}
-  .top a{pointer-events:auto;color:inherit;text-decoration:none;transition:color .25s}
-  .top a:hover{color:#f1fbfc}
-  .top b{color:#dff3f6;font-weight:500}
-  body.ready .top{opacity:1}
-  .rig-in{opacity:0;transform:translateY(24px) scale(.97);filter:blur(8px);transition:opacity 1s cubic-bezier(.22,1,.36,1),transform 1.2s cubic-bezier(.22,1,.36,1),filter 1s}
-  body.ready .rig-in{opacity:1;transform:none;filter:none}
-  body.settled .rig-in{transform:none;filter:none;transition:none}
-
   /* ---------- reader ---------- */
   .reader{position:fixed;inset:0;z-index:50;background:rgba(5,10,12,.82);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
     display:flex;flex-direction:column;opacity:0;visibility:hidden;transition:opacity .4s,visibility .4s;
@@ -95,18 +59,7 @@
 </head>
 <body>
 
-<div class="loader" id="loader" aria-hidden="true">
-  <div class="ld">
-    <div class="slot"><div class="pg"><i></i><i></i><i></i><i></i><i></i></div><div class="tray"></div><div class="led"></div></div>
-    <div class="ld-label" id="ldLabel">Retrieving file</div>
-    <div class="ld-bar"><span id="ldBar"></span></div>
-    <div class="ld-count" id="ldCount">000%</div>
-  </div>
-</div>
-
-<div class="top"><span><b>Rishit Tandon</b>&nbsp;&nbsp;/&nbsp;&nbsp;<span id="crumb">Resume</span></span><a href="https://rishit.site">rishit.site ↗</a></div>
-
-<div id="app" class="rig-in"></div>
+<div id="app"></div>
 
 <div class="reader" id="reader" role="dialog" aria-modal="true" aria-label="Resume">
   <div class="rbar">
@@ -148,8 +101,8 @@ async function loadEntry(){
   const no = String((all[slug] ? keys.indexOf(slug) : 0) + 1).padStart(2, "0");
   return {
     no,
-    file: "/files/" + (e.file || "Rishit-Tandon--Resume.pdf"),
-    fileName: e.file || "Rishit-Tandon--Resume.pdf",
+    file: "/files/" + (e.file || "Rishit-Tandon--Resume-General.pdf"),
+    fileName: e.file || "Rishit-Tandon--Resume-General.pdf",
     role: e.role || "Software & AI/ML Engineer",
     company: e.company || "",
     updated: e.updated || ""
@@ -173,11 +126,12 @@ function layoutFor(W, H, n){
     : Math.min(avail / 1.3, H * .66, (W / 2 - g) / 1.23 / ASPECT)));
   const fw = Math.round(fh * ASPECT);
   const closed = {x: W / 2 - fw / 2, y: cy - fh / 2};
-  const cols = compact ? 2 : Math.max(1, n), rows = Math.ceil(Math.max(1, n) / cols);
+  const cols = compact ? Math.min(2, Math.max(1, n)) : Math.max(1, n), rows = Math.ceil(Math.max(1, n) / cols);
   const gap = Math.max(12, Math.round(fw * .06));
   const tilt = Math.sin((compact ? 1.5 : 3) * Math.PI / 180) * (PRINT_AR / 2);
-  const pw = Math.floor(Math.min((W - g * 2 - gap * (cols - 1)) / (cols + tilt * 2), fw * .66,
-    compact ? (fh * 1.1 - gap * (rows - 1)) / rows / PRINT_AR : fw));
+  const solo = n === 1;
+  const pw = Math.floor(Math.min((W - g * 2 - gap * (cols - 1)) / (cols + tilt * 2), fw * (solo ? .92 : .66),
+    solo ? (H - vp * 2 - HINT_H - 24) / PRINT_AR : compact ? (fh * 1.1 - gap * (rows - 1)) / rows / PRINT_AR : fw));
   const ph = Math.round(pw * PRINT_AR);
   const cards = [];
   for (let i = 0; i < n; i++){
@@ -456,31 +410,10 @@ async function renderPage(doc, num, cssWidth){
 /* =========================================================
    4. Boot
    ========================================================= */
-const ldBar = document.getElementById("ldBar"), ldCount = document.getElementById("ldCount");
-let progress = 0, ready = false;
-const t0 = performance.now(), MIN = 1500;
-(function loadTick(){
-  const el = performance.now() - t0;
-  const target = ready ? 100 : Math.min(88, el / MIN * 88);
-  progress += (target - progress) * .12 + (ready ? .9 : 0);
-  if (progress > 100) progress = 100;
-  ldBar.style.width = progress + "%";
-  ldCount.textContent = String(Math.floor(progress)).padStart(3, "0") + "%";
-  if (progress >= 100 && el >= MIN){
-    document.getElementById("loader").classList.add("done");
-    document.body.classList.add("ready");
-    setTimeout(() => document.body.classList.add("settled"), 1300);
-    return;
-  }
-  requestAnimationFrame(loadTick);
-})();
-setTimeout(() => { ready = true; }, 5000);
 
 (async () => {
   const R = await loadEntry();
   const forLine = R.company ? "Prepared for " + R.company : "Class of 2027";
-  document.getElementById("ldLabel").textContent = "Retrieving file " + R.no;
-  document.getElementById("crumb").textContent = R.company ? R.company : "Resume";
   document.title = "Rishit Tandon — Resume" + (R.company ? " · " + R.company : "");
 
   const reader = document.getElementById("reader"), rPages = document.getElementById("rPages");
@@ -510,19 +443,7 @@ setTimeout(() => { ready = true; }, 5000);
     { title: "Resume",
       html: `<div class="ffl-in"><div class="ffl-photo doc" id="thumb"><div class="skel"><i class="h"></i><i></i><i></i><i style="width:80%"></i><i class="h"></i><i></i><i style="width:70%"></i><i></i></div><span class="chip">Read</span></div>
              <div class="ffl-cap"><span class="ffl-name">Resume</span><span class="ffl-code">Doc ${R.no}</span><span class="ffl-det">${esc(det)}</span></div></div>`,
-      onClick: openReader },
-    { title: "Download",
-      html: `<a class="ffl-in" href="${R.file}" download="${esc(R.fileName)}"><div class="ffl-photo tile"><span class="k">PDF</span><span class="g">↓</span><span class="v">${esc(R.fileName)}</span></div>
-             <div class="ffl-cap"><span class="ffl-name">Take a copy</span><span class="ffl-code">Save</span><span class="ffl-det">Download the PDF</span></div></a>` },
-    { title: "Portfolio",
-      html: `<a class="ffl-in" href="${PROFILE.portfolio}" target="_blank" rel="noopener"><div class="ffl-photo tile"><span class="k">Live projects</span><span class="g">✦</span><span class="v">portfolio.rishit.site</span></div>
-             <div class="ffl-cap"><span class="ffl-name">The work</span><span class="ffl-code">Web</span><span class="ffl-det">100+ repos · 12+ hackathon wins</span></div></a>` },
-    { title: "Contact",
-      html: `<div class="ffl-in"><div class="ffl-photo tile"><span class="k">Reach me</span><div class="rows">
-               <a href="mailto:${PROFILE.email}"><span>Email</span><small>MAIL</small></a>
-               <a href="${PROFILE.linkedin}" target="_blank" rel="noopener"><span>LinkedIn</span><small>IN</small></a>
-               <a href="${PROFILE.github}" target="_blank" rel="noopener"><span>GitHub</span><small>GH</small></a></div></div>
-             <div class="ffl-cap"><span class="ffl-name">Say hello</span><span class="ffl-code">Links</span><span class="ffl-det">${PROFILE.email}</span></div></div>` }
+      onClick: openReader }
   ];
 
   buildFolder(document.getElementById("app"), {
@@ -541,7 +462,6 @@ setTimeout(() => { ready = true; }, 5000);
     thumb.querySelector(".skel").remove();
     thumb.prepend(c);
   } catch (e) { /* keep skeleton if the PDF isn't uploaded yet */ }
-  ready = true;
 })();
 })();
 </script>

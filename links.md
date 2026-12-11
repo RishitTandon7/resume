@@ -2,4 +2,4 @@
 
 | Link | File | Added |
 |---|---|---|
-| https://resume.rishit.site | Rishit-Tandon--Resume.pdf (general) | pending upload |
+| https://resume.rishit.site | Rishit-Tandon--Resume-General.pdf (general) | pending upload |
