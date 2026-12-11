@@ -520,7 +520,11 @@ async function renderPage(doc, num, cssWidth){
     wordmark: "Tandon",
     sheets
   });
-  setTimeout(() => folder.setOpen(true), 650);   // open by itself so the resume is visible right away
+  // starts closed; if the visitor hasn't opened it within 2s, open it for them
+  let touched = false;
+  const app = document.getElementById("app");
+  ["pointerdown","keydown"].forEach(ev => app.addEventListener(ev, () => { touched = true; }, {capture:true}));
+  setTimeout(() => { if (!touched) folder.setOpen(true); }, 2000);
 
   try {
     const doc = await getPdf(R.file);
