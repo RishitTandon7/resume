@@ -524,18 +524,18 @@ async function renderPage(doc, num, cssWidth){
     let all = {};
     try { all = await (await fetch("/resumes.json", {cache:"no-store"})).json(); } catch (e) {}
     const base = location.origin;
-    const rows = Object.entries(all).map(([slug, e], i) => {
+    const rows = Object.entries(all).filter(([, e]) => !e.alias).map(([slug, e], i) => {
       const url = slug === "general" ? base + "/" : base + "/" + slug;
       const name = e.company ? e.company + " Resume" : "General Resume";
       const role = [e.role && e.role !== "General" ? e.role : "", e.updated].filter(Boolean).join(" · ");
       return `<div class="lst-row" style="animation-delay:${i * 60}ms">
         <div class="lst-ico"><b>${String(i + 1).padStart(2, "0")}</b></div>
-        <div class="lst-t"><a class="n" href="${url}">${esc(name)}</a>${role ? `<div class="r">${esc(role)}</div>` : ""}<div class="u">${esc(url.replace(/^https?:\/\//, ""))}</div></div>
+        <div class="lst-t"><a class="n" href="${url}">${esc(name)}</a>${role ? `<div class="r">${esc(role)}</div>` : ""}<div class="u">${esc(url.replace(/^https?:\/\//, ""))}${Object.entries(all).filter(([, a]) => a.alias === slug).map(([k]) => " · " + esc(base.replace(/^https?:\/\//, "") + "/" + k)).join("")}</div></div>
         <div class="lst-a"><a href="${url}">Open</a><button type="button" data-copy="${url}">Copy link</button><a href="/files/${esc(e.file)}" download>PDF</a></div>
       </div>`;
     }).join("");
     const app = document.getElementById("app");
-    app.innerHTML = `<div class="lst"><div class="lst-in"><h1>Rishit Tandon</h1><h2>All resumes · ${Object.keys(all).length}</h2>${rows}</div></div>`;
+    app.innerHTML = `<div class="lst"><div class="lst-in"><h1>Rishit Tandon</h1><h2>All resumes · ${Object.values(all).filter(e => !e.alias).length}</h2>${rows}</div></div>`;
     app.addEventListener("click", async ev => {
       const b = ev.target.closest("[data-copy]"); if (!b) return;
       try { await navigator.clipboard.writeText(b.dataset.copy); } catch (e) {}

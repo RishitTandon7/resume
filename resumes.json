@@ -10,5 +10,18 @@
     "role": "Associate System Engineer",
     "company": "IBM",
     "updated": "Dec 2026"
+  },
+  "techmahindra": {
+    "file": "Rishit-Tandon--Resume-Digital-Catalyst-AI-Engineer--Tech-Mahindra.pdf",
+    "role": "Digital Catalyst (AI Engineer)",
+    "company": "Tech Mahindra",
+    "updated": "Dec 2026"
+  },
+  "tm": {
+    "file": "Rishit-Tandon--Resume-Digital-Catalyst-AI-Engineer--Tech-Mahindra.pdf",
+    "role": "Digital Catalyst (AI Engineer)",
+    "company": "Tech Mahindra",
+    "updated": "Dec 2026",
+    "alias": "techmahindra"
   }
 }
