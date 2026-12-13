@@ -64,6 +64,32 @@
   @media (max-width:699px), (max-height:520px){.proj a.hot{margin:0;border-color:rgba(98,200,212,.6)!important}}
   @media (prefers-reduced-motion:reduce){.proj a.hot::after{animation:none}}
 
+
+  /* ---------- /list page ---------- */
+  .lst{position:fixed;inset:0;overflow:auto;z-index:5;font-family:ui-sans-serif,system-ui,-apple-system,"Helvetica Neue",Arial,sans-serif;color:#dff3f6;
+    background:radial-gradient(52% 46% at 50% 30%,rgba(98,200,212,.10),transparent 72%),#090a08;padding:clamp(28px,7vh,80px) clamp(16px,4vw,40px) 60px}
+  .lst-in{max-width:760px;margin:0 auto}
+  .lst h1{margin:0 0 6px;font-size:11px;font-weight:500;letter-spacing:.32em;text-transform:uppercase;color:rgba(223,243,246,.55)}
+  .lst h2{margin:0 0 28px;font-size:clamp(26px,5vw,36px);font-weight:600;letter-spacing:-.01em;color:#f1fbfc}
+  .lst-row{display:grid;grid-template-columns:auto 1fr auto;gap:18px;align-items:center;padding:18px;margin-bottom:12px;border-radius:12px;
+    background:linear-gradient(180deg,rgba(98,200,212,.09),rgba(8,42,53,.25));border:1px solid rgba(98,200,212,.2);
+    opacity:0;transform:translateY(10px);animation:lstIn .5s cubic-bezier(.22,1,.36,1) forwards}
+  @keyframes lstIn{to{opacity:1;transform:none}}
+  .lst-ico{width:46px;height:60px;border-radius:3px 6px 6px 3px;position:relative;
+    background:linear-gradient(180deg,rgba(98,200,212,.55),#082a35 40%,#061d27);box-shadow:inset 0 0 0 1px rgba(98,200,212,.5)}
+  .lst-ico::before{content:"";position:absolute;left:0;top:0;bottom:0;width:7%;background:rgba(240,252,252,.8)}
+  .lst-ico b{position:absolute;left:9px;bottom:6px;font-size:8px;letter-spacing:.12em;color:#dff3f6}
+  .lst-t{min-width:0}
+  .lst-t a.n{font-size:16px;font-weight:600;color:#f1fbfc;text-decoration:none}
+  .lst-t a.n:hover{color:#7fe3ee}
+  .lst-t .r{font-size:12.5px;color:rgba(223,243,246,.6);margin-top:4px}
+  .lst-t .u{font:11px/1.4 ui-monospace,Menlo,Consolas,monospace;color:#62c8d4;margin-top:6px;word-break:break-all}
+  .lst-a{display:flex;gap:6px}
+  .lst-a a,.lst-a button{font:500 10px/1 ui-sans-serif,system-ui,sans-serif;letter-spacing:.2em;text-transform:uppercase;color:#dff3f6;cursor:pointer;
+    text-decoration:none;padding:10px 12px;border-radius:999px;background:rgba(98,200,212,.08);border:1px solid rgba(98,200,212,.3);white-space:nowrap}
+  .lst-a a:hover,.lst-a button:hover{background:rgba(98,200,212,.2)}
+  @media (max-width:600px){.lst-row{grid-template-columns:auto 1fr}.lst-a{grid-column:1 / -1}}
+
   /* ---------- tiny loader ---------- */
   .ffl-hint{display:none!important}
   .mini{position:fixed;z-index:30;left:0;right:0;bottom:max(26px,env(safe-area-inset-bottom));margin:0 auto;width:max-content;
@@ -492,6 +518,31 @@ async function renderPage(doc, num, cssWidth){
    ========================================================= */
 
 (async () => {
+  if (slugFromUrl() === "list"){
+    document.title = "Rishit Tandon — All resumes";
+    ["mini","bbar","proj"].forEach(id => { const e = document.getElementById(id); if (e) e.style.display = "none"; });
+    let all = {};
+    try { all = await (await fetch("/resumes.json", {cache:"no-store"})).json(); } catch (e) {}
+    const base = location.origin;
+    const rows = Object.entries(all).map(([slug, e], i) => {
+      const url = slug === "general" ? base + "/" : base + "/" + slug;
+      const name = e.company ? e.company + " Resume" : "General Resume";
+      const role = [e.role && e.role !== "General" ? e.role : "", e.updated].filter(Boolean).join(" · ");
+      return `<div class="lst-row" style="animation-delay:${i * 60}ms">
+        <div class="lst-ico"><b>${String(i + 1).padStart(2, "0")}</b></div>
+        <div class="lst-t"><a class="n" href="${url}">${esc(name)}</a>${role ? `<div class="r">${esc(role)}</div>` : ""}<div class="u">${esc(url.replace(/^https?:\/\//, ""))}</div></div>
+        <div class="lst-a"><a href="${url}">Open</a><button type="button" data-copy="${url}">Copy link</button><a href="/files/${esc(e.file)}" download>PDF</a></div>
+      </div>`;
+    }).join("");
+    const app = document.getElementById("app");
+    app.innerHTML = `<div class="lst"><div class="lst-in"><h1>Rishit Tandon</h1><h2>All resumes · ${Object.keys(all).length}</h2>${rows}</div></div>`;
+    app.addEventListener("click", async ev => {
+      const b = ev.target.closest("[data-copy]"); if (!b) return;
+      try { await navigator.clipboard.writeText(b.dataset.copy); } catch (e) {}
+      const t = b.textContent; b.textContent = "Copied ✓"; setTimeout(() => b.textContent = t, 1400);
+    });
+    return;
+  }
   const R = await loadEntry();
   const forLine = R.company ? "Prepared for " + R.company : "Class of 2027";
   document.title = "Rishit Tandon — Resume" + (R.company ? " · " + R.company : "");
